@@ -13,7 +13,7 @@ from .errors import UsageError
 Reader = Callable[[str], str]
 
 BUILD_TYPE_OPTIONS: tuple[tuple[str, str], ...] = (
-    ("Dev", "ASan + UBSan, tests included (the dev loop)"),
+    ("Dev", "ASan + UBSan (the dev loop)"),
     ("Release", "optimised, no sanitizers"),
 )
 

@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Build calibreEngine through the CMake presets. With no arguments "
             "and a terminal, a menu asks for the build type; without a terminal "
-            "it builds Dev (ASan + UBSan, tests included)."
+            "it builds Dev (ASan + UBSan)."
         ),
     )
     parser.add_argument(
@@ -40,7 +40,7 @@ def build_parser() -> argparse.ArgumentParser:
         dest="build_type",
         action="store_const",
         const="Dev",
-        help="Dev build into build/dev/ (ASan + UBSan, tests included; default)",
+        help="Dev build into build/dev/ (ASan + UBSan; default)",
     )
     build_type.add_argument(
         "--debug",
@@ -141,7 +141,7 @@ def run_command(args: argparse.Namespace, extra: Sequence[str]) -> int:
     )
     ui.ok(f"\nDone: {paths.display(root, binary)}")
     if debug:
-        ui.note(f"  test: ctest --preset {preset_name} --output-on-failure")
+        ui.note("  tests: configure test_CalibreEngine (CE_SRC_DIR points here) and run ctest")
     return 0
 
 
