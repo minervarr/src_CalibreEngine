@@ -1,0 +1,39 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=2.2cm]{geometry}\usepackage{enumitem}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{EpubEngine (calibreEngine) --- essence}\author{src\_EpubEngine}\date{2026-12-26}
+\begin{document}\maketitle
+\section*{What it is}
+A native C++17 library (\code{ce\_core}) that reads EPUB files and writes Markdown, plain text or TXTZ, with images and metadata. It reimplements the useful part of calibre's \code{ebook-convert} text pipeline; calibre is only the behavioural reference. It is identical on every platform: no platform glue is needed.
+
+\section*{What is inside}
+\begin{itemize}[nosep]
+\item \code{include/ce/*.hpp}: the public API (epub, markdown, txtz, options, error, log, version, zip, xml, html, css, encoding, url, crc32, limits).
+\item \code{src/core}, \code{src/formats}, \code{src/output}: implementation (ZIP/deflate, XML, HTML, CSS cascade, encodings, EPUB container, Markdown/TXTZ writers, layout, tables).
+\item \code{CMakeLists.txt} (target \code{ce\_core}, static), \code{cmake/ce\_version\_generated.hpp.in}, \code{manifest.json} (single source of the version).
+\item \code{third\_party/}: bundled as submodules named like their upstream repositories: \code{miniz} (ZIP container), \code{pugixml} (XML/OPF), \code{lexbor} (HTML5 and CSS parsing), \code{zlib-ng} (raw DEFLATE and CRC-32). Versions are pinned in \code{NOTICE}.
+\item \code{LICENSE}, \code{NOTICE}: GPL-3.0-or-later, kept (not AGPL) because the behaviour and some conventions derive from calibre (GPLv3); changing it needs the author's decision.
+\item \code{.clang-format}, \code{.clang-tidy}, \code{.gitignore}.
+\end{itemize}
+
+\section*{What is deliberately outside, and why}
+\begin{itemize}[nosep]
+\item The \code{ce-convert} command line: a developer tool, now \code{test\_EpubEngine/cli/main.cpp}, built by the test repository.
+\item \code{CMakePresets.json} (ASan/UBSan, release, gprof profiles), build scripts, the Python build front end and the Arch PKGBUILD: development tooling, in \code{test\_EpubEngine}.
+\item Unit tests, corpus, golden files, fuzzers, benchmarks, Lean proofs, the GPU Latin-1 experiment: \code{test\_EpubEngine}.
+\item Manuals, architecture notes, audit, GPU inventory: \code{doc\_EpubEngine}.
+\end{itemize}
+
+\section*{What each platform must provide}
+Nothing. It needs a C++17 compiler (GCC is the supported toolchain; the build configuration enforces it), CMake $\ge$ 3.20 and the four submodules. There are no platform repositories and none are planned.
+
+\section*{How to embed it}
+Place \code{src\_EpubEngine} (with submodules) inside the big project and call \code{add\_subdirectory}; link \code{ce\_core} (public include directories \code{include/} and the generated version header are exported). Then use \code{ce/epub.hpp}, \code{ce/markdown.hpp}, \code{ce/txtz.hpp} with \code{ce/options.hpp}. Standalone check: \code{cmake -S src\_EpubEngine -B build \&\& cmake --build build}.
+
+\section*{Decisions}
+\begin{itemize}[nosep]
+\item Library, not tool: the reusable product is \code{ce\_core}; the CLI is a thin driver, hence \code{test\_}.
+\item The manifest keeps only name, description, version, language: the former \code{platforms}/\code{build} entries pointed at scripts that no longer live here.
+\item The CMake project is still called \code{calibreEngine} (internal name); renaming it would change cache and version-header names for no gain.
+\end{itemize}
+\end{document}

@@ -1,10 +1,6 @@
 {
   "name": "calibreEngine",
-  "description": "Native C++17 EPUB to Markdown/TXT/TXTZ converter",
+  "description": "Native C++17 EPUB to Markdown/TXT/TXTZ converter (library ce_core)",
   "version": "0.2.0",
-  "platforms": ["linux"],
-  "language": "C++17",
-  "build": {
-    "linux": "scripts/build.sh"
-  }
+  "language": "C++17"
 }

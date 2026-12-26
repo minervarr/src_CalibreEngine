@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.20)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10 CACHE STRING "" FORCE)
 
 # GCC is the canonical toolchain. A caller can still override the compiler
-# explicitly for fuzzing or experiments (the fuzzers live in test_EpubEngine); the preset files inherit this default.
+# explicitly for fuzzing or experiments (the fuzzers live in test_EpubEngine).
 if(NOT DEFINED CMAKE_C_COMPILER)
   find_program(CMAKE_C_COMPILER NAMES gcc REQUIRED)
 endif()
@@ -15,8 +15,8 @@ if(NOT DEFINED CMAKE_CXX_COMPILER)
   find_program(CMAKE_CXX_COMPILER NAMES g++ REQUIRED)
 endif()
 
-# manifest.json is the single source of truth for the version. The Python
-# build front end reads the same file.
+# manifest.json is the single source of truth for the version (the Python
+# build front end in test_EpubEngine/scripts reads the same file).
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/manifest.json" CE_MANIFEST_JSON)
 string(JSON CE_MANIFEST_VERSION GET "${CE_MANIFEST_JSON}" version)
 
@@ -27,7 +27,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 # The measured GCC release configuration: O3 comes from CMake, plus LTO and
-# -fno-plt. The preset sets the same; keep plain `cmake -S . -B build` in line.
+# -fno-plt. Keep plain `cmake -S . -B build` in line.
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
   if(NOT DEFINED CMAKE_INTERPROCEDURAL_OPTIMIZATION)
     set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
@@ -141,13 +141,3 @@ target_compile_options(ce_core PRIVATE
 if(CE_WARNINGS_AS_ERRORS)
   target_compile_options(ce_core PRIVATE -Werror)
 endif()
-
-add_executable(ce-convert src/cli/main.cpp)
-target_link_libraries(ce-convert PRIVATE ce_core)
-target_compile_options(ce-convert PRIVATE -Wall -Wextra -Wpedantic)
-
-if(CE_WARNINGS_AS_ERRORS)
-  target_compile_options(ce-convert PRIVATE -Werror)
-endif()
-
-install(TARGETS ce-convert RUNTIME DESTINATION bin)
