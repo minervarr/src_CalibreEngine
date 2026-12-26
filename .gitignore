@@ -6,3 +6,5 @@ compile_commands.json
 *.a
 *.so
 .DS_Store
+__pycache__/
+*.py[cod]
