@@ -31,6 +31,26 @@ void append_utf8(std::string &out, std::uint32_t codepoint) {
     }
 }
 
+// Same bytes as append_utf8, written through a pointer into a buffer the caller sized for the worst case.
+inline char *put_utf8(char *o, std::uint32_t codepoint) {
+    if (codepoint <= 0x7f) {
+        *o++ = static_cast<char>(codepoint);
+    } else if (codepoint <= 0x7ff) {
+        *o++ = static_cast<char>(0xc0 | (codepoint >> 6));
+        *o++ = static_cast<char>(0x80 | (codepoint & 0x3f));
+    } else if (codepoint <= 0xffff) {
+        *o++ = static_cast<char>(0xe0 | (codepoint >> 12));
+        *o++ = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
+        *o++ = static_cast<char>(0x80 | (codepoint & 0x3f));
+    } else {
+        *o++ = static_cast<char>(0xf0 | (codepoint >> 18));
+        *o++ = static_cast<char>(0x80 | ((codepoint >> 12) & 0x3f));
+        *o++ = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3f));
+        *o++ = static_cast<char>(0x80 | (codepoint & 0x3f));
+    }
+    return o;
+}
+
 char lower_byte(char c) {
     const auto value = static_cast<unsigned char>(c);
     if (value >= 'A' && value <= 'Z') {
@@ -145,21 +165,25 @@ std::string detect_declared_encoding(const std::vector<std::uint8_t> &data, std:
 }
 
 std::string decode_utf16(const std::vector<std::uint8_t> &data, std::size_t offset, bool little_endian) {
-    std::string out;
-    out.reserve(data.size());
-    auto read_unit = [&data, little_endian](std::size_t index) -> std::uint32_t {
-        if (index + 1 >= data.size()) {
+    // A 2-byte unit gives at most 3 bytes of UTF-8 and a 4-byte pair gives 4, so 3/2 of the input (plus slack) is enough.
+    const std::size_t units = data.size() > offset ? (data.size() - offset) / 2 : 0;
+    std::string out(units * 3 + 4, '\0');
+    char *o = out.data();
+    const std::uint8_t *d = data.data();
+    const std::size_t size = data.size();
+    auto read_unit = [d, size, little_endian](std::size_t index) -> std::uint32_t {
+        if (index + 1 >= size) {
             return 0;
         }
         if (little_endian) {
-            return static_cast<std::uint32_t>(data[index]) | (static_cast<std::uint32_t>(data[index + 1]) << 8);
+            return static_cast<std::uint32_t>(d[index]) | (static_cast<std::uint32_t>(d[index + 1]) << 8);
         }
-        return (static_cast<std::uint32_t>(data[index]) << 8) | static_cast<std::uint32_t>(data[index + 1]);
+        return (static_cast<std::uint32_t>(d[index]) << 8) | static_cast<std::uint32_t>(d[index + 1]);
     };
-    for (std::size_t i = offset; i + 1 < data.size(); i += 2) {
+    for (std::size_t i = offset; i + 1 < size; i += 2) {
         std::uint32_t unit = read_unit(i);
         if (unit >= 0xd800 && unit <= 0xdbff) {
-            if (i + 3 < data.size()) {
+            if (i + 3 < size) {
                 const std::uint32_t low = read_unit(i + 2);
                 if (low >= 0xdc00 && low <= 0xdfff) {
                     unit = 0x10000 + ((unit - 0xd800) << 10) + (low - 0xdc00);
@@ -173,8 +197,9 @@ std::string decode_utf16(const std::vector<std::uint8_t> &data, std::size_t offs
         } else if (unit >= 0xdc00 && unit <= 0xdfff) {
             unit = 0xfffd;
         }
-        append_utf8(out, unit);
+        o = put_utf8(o, unit);
     }
+    out.resize(static_cast<std::size_t>(o - out.data()));
     return out;
 }
 
@@ -191,11 +216,19 @@ std::uint32_t windows_1252_codepoint(std::uint8_t byte) {
 }
 
 std::string decode_windows_1252(const std::vector<std::uint8_t> &data, std::size_t offset) {
-    std::string out;
-    out.reserve(data.size() - offset);
-    for (std::size_t i = offset; i < data.size(); ++i) {
-        append_utf8(out, windows_1252_codepoint(data[i]));
+    const std::size_t count = data.size() - offset;
+    std::string out(count * 3, '\0');   // at most 3 bytes per input byte
+    char *o = out.data();
+    const std::uint8_t *in = data.data() + offset;
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::uint8_t b = in[i];
+        if (b < 0x80) {
+            *o++ = static_cast<char>(b);
+        } else {
+            o = put_utf8(o, windows_1252_codepoint(b));
+        }
     }
+    out.resize(static_cast<std::size_t>(o - out.data()));
     return out;
 }
 
