@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.20)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.10 CACHE STRING "" FORCE)
 
 # GCC is the canonical toolchain. A caller can still override the compiler
-# explicitly for fuzzing or experiments (the fuzzers live in test-epub-engine); the preset files inherit this default.
+# explicitly for fuzzing or experiments (the fuzzers live in test_EpubEngine); the preset files inherit this default.
 if(NOT DEFINED CMAKE_C_COMPILER)
   find_program(CMAKE_C_COMPILER NAMES gcc REQUIRED)
 endif()
@@ -50,10 +50,10 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 option(CE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 
 # GCC is the supported toolchain. libFuzzer is the one exception; it requires
-# Clang and is enabled with CE_BUILD_FUZZERS=ON from test-epub-engine, which
+# Clang and is enabled with CE_BUILD_FUZZERS=ON from test_EpubEngine, which
 # sets it before add_subdirectory()ing this project.
 if(NOT CE_BUILD_FUZZERS AND (NOT CMAKE_C_COMPILER_ID STREQUAL "GNU" OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
-  message(FATAL_ERROR "calibreEngine builds with GCC (gcc/g++). For libFuzzer, build test-epub-engine with -DCE_BUILD_FUZZERS=ON and Clang paths explicitly.")
+  message(FATAL_ERROR "calibreEngine builds with GCC (gcc/g++). For libFuzzer, build test_EpubEngine with -DCE_BUILD_FUZZERS=ON and Clang paths explicitly.")
 endif()
 
 # Third-party (git submodules). Versions are pinned in NOTICE.
