@@ -200,10 +200,23 @@ std::string decode_windows_1252(const std::vector<std::uint8_t> &data, std::size
 }
 
 std::string decode_latin1(const std::vector<std::uint8_t> &data, std::size_t offset) {
-    std::string out;
-    out.reserve(data.size() - offset);
-    for (std::size_t i = offset; i < data.size(); ++i) {
-        append_utf8(out, data[i]);
+    // Every byte below 0x80 is itself; every other byte becomes two bytes (U+0080..U+00FF).
+    const std::uint8_t *in = data.data() + offset;
+    const std::size_t count = data.size() - offset;
+    std::size_t high = 0;
+    for (std::size_t i = 0; i < count; ++i) {
+        high += in[i] >= 0x80 ? 1 : 0;
+    }
+    std::string out(count + high, '\0');
+    char *w = out.data();
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::uint8_t b = in[i];
+        if (b < 0x80) {
+            *w++ = static_cast<char>(b);
+        } else {
+            *w++ = static_cast<char>(0xc0 | (b >> 6));
+            *w++ = static_cast<char>(0x80 | (b & 0x3f));
+        }
     }
     return out;
 }
